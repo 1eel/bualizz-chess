@@ -29,12 +29,12 @@ button:focus-visible{outline:3px solid var(--maple);outline-offset:2px}
 .main{background:var(--maple);color:#2a1609;border-color:var(--maple);font-weight:600;width:100%}
 .main:hover:not(:disabled){background:#f4d09a}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}
-legend{float:right;padding:0;color:var(--soft);font-size:15px}
-.seg{display:flex;background:var(--cloth);border-radius:8px;padding:3px}
-.seg button{flex:1;border:0;min-height:44px;padding:4px 6px;border-radius:6px}
+.f{display:flex;align-items:center;gap:8px}
+.f>span{flex:0 0 60px;color:var(--soft);font-size:15px}
+.seg{flex:1 1 0;display:flex;background:var(--cloth);border-radius:8px;padding:3px}
+.seg button{flex:1 1 0;white-space:nowrap;border:0;min-height:44px;padding:4px 6px;border-radius:6px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#2a1609;font-weight:600}
-.set{display:grid;gap:8px}
+.set{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 #net{background:var(--cloth);border-radius:10px;padding:10px 12px}
 #net form{display:grid;gap:8px}#net label{color:var(--soft);font-size:15px}
 .go{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}
@@ -69,7 +69,7 @@ input:focus-visible{outline:3px solid var(--maple);outline-offset:1px}input::pla
  html,body{height:auto}
  body{display:flex;flex-direction:column;background:var(--deep)}
  aside{display:contents}aside>*{margin:0 16px 16px}#top{order:-2;margin-top:14px;margin-bottom:12px}
- #stage{order:-1;flex:none;height:min(100vw,68vh);margin-bottom:16px}
+ #stage{order:-1;flex:none;height:min(82vw,68vh);margin-bottom:16px}
  #top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
  h1{font-size:32px}#status{font-size:17px}
  #log{margin:0 16px 16px;max-height:220px;min-height:0;flex:none}
@@ -84,9 +84,9 @@ input:focus-visible{outline:3px solid var(--maple);outline-offset:1px}input::pla
   <button id="view">من فوق</button><button id="snd">كتم الصوت</button><button id="new">لعبة جديدة</button>
  </div>
  <div class="set">
-  <fieldset><legend>الخصم</legend><div class="seg" id="s-opp"><button data-v="ai">الكمبيوتر</button><button data-v="two">بجانبي</button><button data-v="net">عن بُعد</button></div></fieldset>
-  <fieldset data-ai><legend>المستوى</legend><div class="seg" id="s-lvl"><button data-v="1">سهل</button><button data-v="2">متوسط</button><button data-v="3">صعب</button></div></fieldset>
-  <fieldset data-ai><legend>لونك</legend><div class="seg" id="s-me"><button data-v="1">أبيض</button><button data-v="-1">أسود</button></div></fieldset>
+  <div class="f" role="group" aria-label="الخصم"><span>الخصم</span><div class="seg" id="s-opp"><button data-v="ai">الكمبيوتر</button><button data-v="two">بجانبي</button><button data-v="net">عن بُعد</button></div></div>
+  <div class="f" role="group" aria-label="المستوى" data-ai><span>المستوى</span><div class="seg" id="s-lvl"><button data-v="1">سهل</button><button data-v="2">متوسط</button><button data-v="3">صعب</button></div></div>
+  <div class="f" role="group" aria-label="لونك" data-ai><span>لونك</span><div class="seg" id="s-me"><button data-v="1">أبيض</button><button data-v="-1">أسود</button></div></div>
  </div>
  <section id="net" hidden aria-label="اللعب عن بُعد">
   <form id="f-me"><label for="me">اختر اسم المستخدم</label><div class="go"><input id="me" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="مثل: بوالعز"><button class="main">دخول</button></div></form>
