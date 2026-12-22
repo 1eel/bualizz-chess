@@ -419,9 +419,9 @@ function boot(){const c=window.FIREBASE_CONFIG;if(!c||!c.apiKey||!window.firebas
    DB.collection('invites').where('to','==',uid).onSnapshot(onInvites,why),
    DB.collection('invites').where('from','==',uid).onSnapshot(onSent,why)]})}
 async function sign(make){if(!AU||working){ui();return}const n=norm($('me').value),w=$('pw').value;if(n.length<2){say('اكتب اسمًا من حرفين على الأقل.');return}if(w.length<6){say('الرمز 6 خانات أو أكثر.');return}
- working=true;say('لحظة…');try{const h=await hash(n),mail=h+'@example.com';my=n;
+ working=signing=true;say('لحظة…');try{const h=await hash(n),mail=h+'@example.com';my=n;
   const u=(make?await AU.createUserWithEmailAndPassword(mail,w):await AU.signInWithEmailAndPassword(mail,w)).user;
-  if(u.displayName!==n)await u.updateProfile({displayName:n});my=n;await DB.doc('names/'+h).set({name:n,uid:u.uid});$('pw').value='';working=false;say('')}catch(e){working=false;why(e)}}
+  if(u.displayName!==n)await u.updateProfile({displayName:n});my=n;await DB.doc('names/'+h).set({name:n,uid:u.uid});$('pw').value='';working=signing=false;say('')}catch(e){working=signing=false;why(e)}}
 const inviteRef=(to,from)=>DB.doc(`invites/${to}_${from}`);
 async function invite(n){n=norm(n);if(!uid||M||outg||working)return;if(!n){say('اكتب اسم صديقك أولًا.');return}if(n===my){say('هذا اسمك أنت. اكتب اسم صديقك.');return}
  if(inc&&inc.fromName===n){accept();return}working=true;say('لحظة…');
@@ -431,7 +431,7 @@ function onSent(q){const was=outg;outg=q.empty?null:q.docs[0].data();if(was&&!ou
 let seen='';async function onInvites(q){const l=q.docs.map(d=>d.data());let ok=null;for(const i of l){try{const d=await DB.doc('names/'+await hash(norm(i.fromName))).get();if(d.exists&&d.data().uid===i.from){ok=i;break}}catch(e){}}
  inc=ok;$('it').textContent=ok?ok.fromName:'';if(ok&&seen!==ok.from){knock()}seen=ok?ok.from:'';ui()}
 async function accept(){const i=inc;if(!i||M)return;inc=null;ui();try{const b=DB.batch();b.set(DB.collection('matches').doc(),{players:[i.from,uid],names:[i.fromName,my],r:0,moves:[],at:stamp()});b.delete(inviteRef(uid,i.from));if(outg)b.delete(inviteRef(outg.to,uid));want=true;await b.commit()}catch(e){want=false;why(e)}}
-let want=false,began=0;
+let want=false,began=0,signing=false;
 function onMatches(q){const l=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.id<b.id?-1:1),was=M,m=(was&&l.find(x=>x.id===was.id))||l[0]||null,start_=first_;first_=false;
  if(!m){if(was)finish(leaving?'':`غادر «${was.names[opp()]}» المباراة.`);else ui();leaving=false;return}
  M=m;const fresh_=!was||was.id!==m.id;
@@ -453,7 +453,7 @@ function netTurn(){return M?(G.turn===seat()?'دورك، أنت '+side_(G.turn):
 addEventListener('online',()=>ui());addEventListener('offline',()=>ui());
 let sureL=0;
 function netUI(){const online=navigator.onLine;$('f-me').hidden=!!uid||!ready&&!!AU;$('who').hidden=!uid;$('out').hidden=!!M;$('myname').textContent=my;$('dot').className=online?'on':'';$('dot').title=online?'متصل':'غير متصل';
- $('f-fr').hidden=!uid||!!M||!!outg;$('vs').hidden=!uid||!(M||outg);$('vsname').textContent=M?'ضد '+M.names[opp()]:outg?'دعوة إلى '+outg.toName:'';
+ $('f-fr').hidden=!uid||signing||!!M||!!outg;$('vs').hidden=!uid||!(M||outg);$('vsname').textContent=M?'ضد '+M.names[opp()]:outg?'دعوة إلى '+outg.toName:'';
  $('leave').textContent=M?(sureL?'تأكيد؟':'غادر'):'ألغِ الدعوة';$('in').disabled=$('up').disabled=!AU||working;
  const b=$('pals'),k=uid+pals.join('|');if(b.dataset.k!==k){b.dataset.k=k;b.replaceChildren(...pals.map(p=>{const e=document.createElement('button');e.type='button';e.textContent=p;e.onclick=()=>invite(p);return e}))}
  $('nmsg').textContent=note||(!online?'لا يوجد إنترنت. تُرسل نقلتك عند عودته ما دامت الصفحة مفتوحة.':AU&&!ready?'لحظة…':outg?'تظهر الدعوة لصديقك فورًا، أو حين يفتح اللعبة.':'')}
