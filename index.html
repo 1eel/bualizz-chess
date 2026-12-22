@@ -56,6 +56,13 @@ input:focus-visible{outline:3px solid var(--maple);outline-offset:1px}input::pla
 #log li:last-child{background:var(--cloth)}
 #log i{font-style:normal;color:var(--soft)}
 #log p{direction:rtl;margin:0;color:var(--soft);font-size:15px}
+#chat{background:var(--cloth);border-radius:10px;padding:10px 12px}
+#msgs{display:flex;flex-direction:column;gap:6px;max-height:170px;overflow-y:auto;margin-bottom:8px}#msgs:empty{display:none}
+#msgs p{margin:0;padding:5px 11px;border-radius:12px;background:var(--deep);align-self:flex-end;max-width:85%;overflow-wrap:anywhere;font-size:15px}
+#msgs p.me{background:var(--maple);color:#2a1609;align-self:flex-start}
+#f-say{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px}
+#toast{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--ink);color:#2a1609;border:0;border-radius:22px;padding:8px 18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 6px 20px #0007}
+#toast:hover:not(:disabled){background:#fff}
 footer{text-align:center;font-size:13px;color:var(--soft)}
 .pop{position:absolute;inset:0;display:grid;place-items:center;background:#0b262999;padding:16px}
 [hidden]{display:none!important}
@@ -88,6 +95,7 @@ footer{text-align:center;font-size:13px;color:var(--soft)}
   <div class="f" role="group" aria-label="الخصم"><span>الخصم</span><div class="seg" id="s-opp"><button data-v="ai">الكمبيوتر</button><button data-v="two">بجانبي</button><button data-v="net">عن بُعد</button></div></div>
   <div class="f" role="group" aria-label="المستوى" data-ai><span>المستوى</span><div class="seg" id="s-lvl"><button data-v="1">سهل</button><button data-v="2">متوسط</button><button data-v="3">صعب</button></div></div>
   <div class="f" role="group" aria-label="لونك" data-ai><span>لونك</span><div class="seg" id="s-me"><button data-v="1">أبيض</button><button data-v="-1">أسود</button></div></div>
+  <div class="f" role="group" aria-label="الموسيقى"><span>الموسيقى</span><div class="seg" id="s-mus"><button data-v="0">بدون</button><button data-v="1">خفيفة</button><button data-v="2">أعلى</button></div></div>
  </div>
  <section id="net" hidden aria-label="اللعب عن بُعد">
   <form id="f-me"><label for="me">اسم المستخدم</label><input id="me" name="username" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="مثل: بوالعز">
@@ -98,6 +106,10 @@ footer{text-align:center;font-size:13px;color:var(--soft)}
   <div id="vs"><span id="vsname"></span><button id="leave"></button></div>
   <p id="nmsg" role="status"></p>
  </section>
+ <section id="chat" hidden aria-label="الدردشة">
+  <div id="msgs" role="log" aria-live="polite"></div>
+  <form id="f-say"><input id="say" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="اكتب رسالة لصديقك" aria-label="رسالة"><button class="main">أرسل</button></form>
+ </section>
  <div id="caps"></div>
  <ol id="log" aria-label="سجل النقلات"></ol>
  <footer lang="en" dir="ltr">© 2026 Made by Bualizz</footer>
@@ -105,6 +117,7 @@ footer{text-align:center;font-size:13px;color:var(--soft)}
 <main id="stage">
  <canvas id="cv" tabindex="0" role="application" aria-label="رقعة الشطرنج. الأسهم للتنقل بين المربعات وEnter للاختيار"></canvas>
  <div id="wait">نرتّب القطع على الرقعة…</div>
+ <button id="toast" hidden></button>
  <div class="pop" id="promo" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="pt"><h2 id="pt">ترقية البيدق</h2><div id="pick"></div></div></div>
  <div class="pop" id="inv" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="it"><h2 id="it"></h2><p>يدعوك إلى مباراة شطرنج</p><div class="row"><button class="main" id="yes">أقبل</button><button id="no">أرفض</button></div></div></div>
  <div class="pop" id="end" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="et"><h2 id="et"></h2><p id="ep"></p><div class="row"><button class="main" id="again">العب مجددًا</button><button id="look">شاهد الرقعة</button></div></div></div>
@@ -233,7 +246,7 @@ function Engine(){
 const $=i=>document.getElementById(i),G=Engine();
 const NAME=['','البيدق','الحصان','الفيل','الرخ','الوزير','الملك'],GL=['','♟','♞','♝','♜','♛','♚'].map(c=>c&&c+'\uFE0E'),SQ=s=>'abcdefgh'[s&7]+((s>>4)+1);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let st={moves:[],opp:'ai',lvl:2,me:1,snd:true},list=[],side=1,busy=false,job=0,over='',sel=null,legal=[],cur=null,hintM=null,shown='';
+let st={moves:[],opp:'ai',lvl:2,me:1,snd:true,mus:1},list=[],side=1,busy=false,job=0,over='',sel=null,legal=[],cur=null,hintM=null,shown='';
 const KEY='wood-chess-1',plain=()=>({...st,moves:list.map(e=>[e.m.f,e.m.t,e.m.x])});
 let away=[]; /* the local game, set aside while the shared one is on the board */
 const store=()=>st.opp==='net'?{...plain(),moves:away}:plain();
@@ -364,6 +377,18 @@ function paint(){if(!gl)return;marks.clear();const l=list[list.length-1];
 let ac;function knock(hard){if(!st.snd)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime+.005;
  for(const[f,g,d]of[[hard?210:260,.32,.09],[hard?540:690,.14,.045],[1450,.05,.02]]){const o=ac.createOscillator(),v=ac.createGain();o.frequency.setValueAtTime(f*1.15,t);o.frequency.exponentialRampToValueAtTime(f*.85,t+d);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)}}catch(e){}}
 
+/* ---------- music ----------
+   music/jazz.mp3 is an original tune written for this game (source: music/compose.js). */
+let band=null,making=false;
+async function music(){try{if(!st.mus||document.hidden){if(band)band.v.gain.setTargetAtTime(0,ac.currentTime,.15);if(document.hidden&&ac&&ac.state==='running')setTimeout(()=>document.hidden&&ac.suspend(),500);return}
+ ac=ac||new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running')await ac.resume();
+ if(!band){if(making)return;making=true;const f=await fetch('music/jazz.mp3');if(!f.ok)throw Error('music '+f.status);const raw=await f.arrayBuffer(),b=await new Promise((ok,no)=>ac.decodeAudioData(raw,ok,no)),n=ac.createBufferSource(),v=ac.createGain();n.buffer=b;n.loop=true;n.loopStart=.15;n.loopEnd=.15+32*4*60/88;v.gain.value=0;n.connect(v).connect(ac.destination);n.start(0,.15);band={n,v};making=false}
+ band.v.gain.setTargetAtTime([0,.13,.32][document.hidden?0:st.mus],ac.currentTime,.6)}catch(e){making=false;console.warn(e)}}
+/* browsers allow sound only after a touch */
+let woke=false;for(const e of['pointerup','keydown'])addEventListener(e,()=>{if(!woke||ac&&ac.state!=='running'){woke=true;music()}});
+document.addEventListener('visibilitychange',()=>{if(woke)music()});
+$('s-mus').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.mus=+b.dataset.v;woke=true;save();ui();music()};
+
 /* ---------- game ---------- */
 const mine=()=>!over&&!busy&&(st.opp==='two'||(st.opp==='net'?!!M&&G.turn===seat():G.turn===st.me));
 function san(m,all){const p=Math.abs(m.p);let s;if(m.k===2)s=m.t>m.f?'O-O':'O-O-O';else{s=p===1?(m.c?SQ(m.f)[0]:''):' PNBRQK'[p];
@@ -392,8 +417,8 @@ function showEnd(){const w=-G.turn;$('et').textContent=over!=='mate'?'تعادل
  $('ep').textContent=over==='mate'?`عدد النقلات: ${Math.ceil(list.length/2)}`:WHY[over];$('end').hidden=false;$('again').focus()}
 function ui(){
  const t=G.turn;$('status').textContent=over?(over==='mate'?'كش مات، فاز '+side_(-t):'انتهت بالتعادل'):(G.check()?'كش! ':'')+(st.opp==='ai'?(t===st.me?'دورك، أنت '+side_(t):'الكمبيوتر يفكر…'):st.opp==='net'?netTurn():'دور '+side_(t));
- $('inv').hidden=!inc||!!M;$('net').hidden=st.opp!=='net';if(st.opp==='net')netUI();
- for(const[i,k]of[['s-opp','opp'],['s-lvl','lvl'],['s-me','me']])for(const b of $(i).children)b.setAttribute('aria-pressed',b.dataset.v===String(st[k]));
+ $('inv').hidden=!inc||!!M;$('net').hidden=st.opp!=='net';chatUI();if(st.opp==='net')netUI();
+ for(const[i,k]of[['s-opp','opp'],['s-lvl','lvl'],['s-me','me'],['s-mus','mus']])for(const b of $(i).children)b.setAttribute('aria-pressed',b.dataset.v===String(st[k]));
  document.querySelectorAll('[data-ai]').forEach(e=>e.hidden=st.opp!=='ai');
  $('undo').disabled=!list.length||st.opp==='ai'&&st.me<0&&list.length<2;if(st.opp==='net')$('undo').disabled=true;$('hint').disabled=st.opp==='net'||!mine();$('new').disabled=st.opp==='net'&&!(M&&over);
  $('snd').textContent=st.snd?'كتم الصوت':'شغّل الصوت';$('view').textContent=topView?'من الجانب':'من فوق';
@@ -443,12 +468,24 @@ function onMatches(q){if(q.empty&&q.metadata.fromCache&&!leaving)return;const l=
  M=m;const fresh_=!was||was.id!==m.id;
  if(fresh_){began=Date.now();const n=norm(m.names[opp()]);pals=[n,...pals.filter(p=>p!==n)].slice(0,4);put('wood-chess-pals-'+uid,pals);if(outg){expect=outg.to;inviteRef(outg.to,uid).delete().catch(()=>{})}
   if(!start_||want){note='';if(st.opp!=='net'){cancel();away=plain().moves;st.opp='net'}}want=false;if(st.opp==='net'){board();if(!start_)knock()}else ui();return}
- absorb(was)}
+ absorb(was);chatUI()}
 function absorb(was){const m=M;if(st.opp!=='net')return;if(was.r!==m.r){board();return}
  const a=code(),b=m.moves;if(a.join()===b.join()){ui();return}
  if(b.length===a.length+1&&a.every((x,i)=>x===b[i])&&G.turn!==seat()){const x=decode(b.slice(-1))[0],v=legal.find(v=>v.f===x[0]&&v.t===x[1]&&v.x===(x[2]||0));if(v){$('promo').hidden=true;play(v,false,true);return}}
  board()}
 let leaving=false;
+/* Chat lives in the match itself, so it arrives the same way as a move and is deleted with the match. */
+let read_=0,readId='',toastT=0;
+const talk=()=>M&&Array.isArray(M.chat)?M.chat.filter(c=>c&&typeof c.t==='string'):[];
+function chatUI(){const on=st.opp==='net'&&!!M;$('chat').hidden=!on;if(!M){readId='';read_=0;$('toast').hidden=true;$('msgs').replaceChildren();$('msgs').dataset.k='';return}
+ const l=talk(),mine_=M.players.indexOf(uid),k=M.id+':'+l.map(c=>c.k).join();if($('msgs').dataset.k===k)return;$('msgs').dataset.k=k;
+ $('msgs').replaceChildren(...l.map(c=>{const p=document.createElement('p');p.dir='auto';p.textContent=c.t.slice(0,200);if(c.s===mine_)p.className='me';return p}));$('msgs').scrollTop=1e6;
+ if(readId!==M.id){readId=M.id;read_=l.length;return}
+ const last=l[l.length-1];if(l.length>read_&&last.s!==mine_){const q=$('chat').getBoundingClientRect();if(!on||q.top>innerHeight-60){$('toast').textContent=M.names[opp()]+': '+last.t.slice(0,200);$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,6000)}chime()}read_=l.length}
+function chime(){if(!st.snd||!ac||ac.state!=='running')return;const t=ac.currentTime;for(const[f,d]of[[880,0],[1175,.09]]){const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.setValueAtTime(.0005,t+d);v.gain.linearRampToValueAtTime(.09,t+d+.01);v.gain.exponentialRampToValueAtTime(.0005,t+d+.25);o.connect(v).connect(ac.destination);o.start(t+d);o.stop(t+d+.3)}}
+$('f-say').onsubmit=e=>{e.preventDefault();const t=$('say').value.replace(/\s+/g,' ').trim().slice(0,200);if(!t||!M)return;if(talk().length>=200){say('امتلأت الدردشة. تبدأ من جديد في المباراة القادمة.');return}
+ $('say').value='';hurry(matchRef().update({chat:firebase.firestore.FieldValue.arrayUnion({s:M.players.indexOf(uid),t,k:Date.now().toString(36)+Math.random().toString(36).slice(2,6)})})).catch(x=>{if(!$('say').value)$('say').value=t;if(x&&x.code==='permission-denied'&&M)say('الدردشة غير مفعّلة بعد.');else why(x)})};
+$('toast').onclick=()=>{$('toast').hidden=true;$('chat').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'});$('say').focus({preventScroll:true})};
 /* Phones drop idle connections silently, and the library can take most of a minute to notice.
    So: reconnect on return to the page, re-send a write that hangs, and while it is the friend's
    turn ask the server directly over a separate request. */
@@ -459,8 +496,8 @@ async function askServer(){if(asking||!M)return;asking=true;const id=M.id,ab=new
  try{const key=await AU.currentUser.getIdToken(),base=window.EMU?`http://127.0.0.1:${EMU[1]}`:'https://firestore.googleapis.com';
   const a=await fetch(`${base}/v1/projects/${firebase.app().options.projectId}/databases/(default)/documents/matches/${id}`,{headers:{Authorization:'Bearer '+key},signal:ab.signal,cache:'no-store'});
   if((a.status===404||a.status===403)&&M&&M.id===id){goneId=id;kick();finish(leaving?'':`غادر «${M.names[opp()]}» المباراة.`);leaving=false}
-  else if(a.ok&&M&&M.id===id){const f=(await a.json()).fields,m={...M,r:+f.r.integerValue,moves:(f.moves.arrayValue.values||[]).map(v=>v.stringValue)};
-   if(M&&M.id===id&&(m.r>M.r||m.r===M.r&&m.moves.length>M.moves.length)){ahead={id,r:m.r,n:m.moves.length};kick();const was=M;M=m;absorb(was)}}
+  else if(a.ok&&M&&M.id===id){const f=(await a.json()).fields,m={...M,r:+f.r.integerValue,moves:(f.moves.arrayValue.values||[]).map(v=>v.stringValue),chat:((f.chat&&f.chat.arrayValue.values)||[]).map(v=>v.mapValue.fields).map(c=>({s:+c.s.integerValue,t:c.t.stringValue,k:c.k.stringValue}))};
+   if(M&&M.id===id&&(m.r>M.r||m.r===M.r&&m.moves.length>M.moves.length)){ahead={id,r:m.r,n:m.moves.length};kick();const was=M;M=m;absorb(was);chatUI()}else if(M&&M.id===id&&m.chat.length>talk().length){M={...M,chat:m.chat};kick();chatUI()}}
  }catch(e){}finally{clearTimeout(t);asking=false}}
 setInterval(()=>{beat++;if(!uid||document.hidden||!navigator.onLine)return;if(sentAt&&Date.now()-sentAt>3500){kick();ui()}
  else if(M){if(!sentAt&&(over||G.turn!==seat()||beat%4===0))askServer()}
@@ -527,7 +564,7 @@ $('again').onclick=fresh;$('look').onclick=()=>$('end').hidden=true;
 for(const[i,k]of[['s-opp','opp'],['s-lvl','lvl'],['s-me','me']])$(i).onclick=e=>{const b=e.target.closest('button');if(!b||String(st[k])===b.dataset.v)return;cancel();$('promo').hidden=true;if(k==='opp'){if(b.dataset.v==='net'){goNet();return}if(st.opp==='net'){st.opp=b.dataset.v;wasSeat=0;restore(away);face(st.opp==='ai'?st.me:1);sync();if(!over)next();return}}st[k]=k==='opp'?b.dataset.v:+b.dataset.v;sel=hintM=null;if(k==='me')face(st.me);save();ui();if(!over)next()};
 
 function start(d){let first=false;let s=d&&d.moves?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(s){st={...st,opp:s.opp==='two'?'two':'ai',lvl:[1,2,3].includes(s.lvl)?s.lvl:2,me:s.me===-1?-1:1,snd:s.snd!==false};if(s.opp==='net'){away=Array.isArray(s.moves)?s.moves:[];first=true}else restore(s.moves)}if(!list.length)restore([]);
+ if(s){st={...st,opp:s.opp==='two'?'two':'ai',lvl:[1,2,3].includes(s.lvl)?s.lvl:2,me:s.me===-1?-1:1,snd:s.snd!==false,mus:[0,1,2].includes(s.mus)?s.mus:1};if(s.opp==='net'){away=Array.isArray(s.moves)?s.moves:[];first=true}else restore(s.moves)}if(!list.length)restore([]);
  face(st.opp==='ai'?st.me:1);th=thT;
  setTimeout(()=>{try{init3d();reset3d();$('wait').hidden=true}catch(e){console.error(e);gl=null;$('wait').textContent='تعذّر رسم الرقعة: متصفحك لا يدعم الرسوم ثلاثية الأبعاد (WebGL) أو أنها معطّلة. جرّب متصفحًا آخر.'}const h=norm((()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(e){return''}})());if(h&&h!==my){$('fr').value=h;first=true}if(gl&&first){st.opp='net';goNet()}else{ui();if(gl)next()}boot();ui()},30)}
 start();

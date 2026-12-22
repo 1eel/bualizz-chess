@@ -46,6 +46,18 @@ service cloud.firestore {
              && (old().moves.size() == 0 || now().moves[0:old().moves.size()] == old().moves)
              && old().players[(old().moves.size() + old().r) % 2] == me())
             || (now().r == old().r + 1 && now().moves.size() == 0));
+      // Chat: add one short message at a time, under your own name.
+      function was() { return old().get('chat', []); }
+      function msg() { return now().chat[was().size()]; }
+      allow update: if signedIn() && me() in old().players
+        && now().diff(old()).affectedKeys().hasOnly(['chat'])
+        && now().chat.size() == was().size() + 1
+        && now().chat.size() <= 200
+        && (was().size() == 0 || now().chat[0:was().size()] == was())
+        && msg().keys().hasOnly(['s', 't', 'k'])
+        && msg().s is int && old().players[msg().s] == me()
+        && msg().t is string && msg().t.size() > 0 && msg().t.size() <= 200
+        && msg().k is string && msg().k.size() <= 20;
     }
   }
 }
