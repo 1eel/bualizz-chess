@@ -4,4 +4,9 @@
 
 **العب:** https://1eel.github.io/bualizz-chess/
 
-اللعبة كلها في `index.html`، وتضم مكتبتي [three.js](https://github.com/mrdoob/three.js) r128 و[PeerJS](https://github.com/peers/peerjs) 1.5.4 (رخصة MIT). اللعب عن بُعد يستخدم خادم PeerJS العام لتعريف الجهازين أحدهما بالآخر.
+## الملفات
+
+- `index.html`: اللعبة كلها، وتضم [three.js](https://github.com/mrdoob/three.js) r128 (رخصة MIT).
+- `firebase-config.js`: بيانات مشروع Firebase. هي عامة بطبيعتها، والحماية في القواعد.
+- `firestore.rules`: قواعد الحماية، تُنسخ إلى Firestore ثم Rules.
+- `vendor/`: مكتبة [Firebase](https://github.com/firebase/firebase-js-sdk) 10.14.1 (رخصة Apache 2.0).
