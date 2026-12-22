@@ -433,11 +433,11 @@ async function invite(n){n=norm(n);if(!uid||M||outg||working)return;if(!n){say('
  try{const d=await DB.doc('names/'+await hash(n)).get();if(!d.exists){working=false;say(`لا يوجد حساب باسم «${n}». اطلب من صديقك أن ينشئ حسابًا أولًا.`);return}
   await inviteRef(d.data().uid,uid).set({to:d.data().uid,toName:n,from:uid,fromName:my,at:stamp()});working=false;say('')}catch(e){working=false;why(e)}}
 function onSent(q){const was=outg;outg=q.empty?null:q.docs[0].data();if(was&&!outg&&expect!==was.to){const n=was.toName;setTimeout(()=>{if(!M&&!outg&&Date.now()-began>6000)say(`«${n}» رفض الدعوة.`)},2500)}expect='';ui()}
-let seen='';async function onInvites(q){const l=q.docs.map(d=>d.data());let ok=null;for(const i of l){try{const d=await DB.doc('names/'+await hash(norm(i.fromName))).get();if(d.exists&&d.data().uid===i.from){ok=i;break}}catch(e){}}
- inc=ok;$('it').textContent=ok?ok.fromName:'';if(ok&&seen!==ok.from){knock()}seen=ok?ok.from:'';ui()}
+let seen='',turn_=0;async function onInvites(q){const no=++turn_;const l=q.docs.map(d=>d.data());let ok=null;for(const i of l){try{const d=await DB.doc('names/'+await hash(norm(i.fromName))).get();if(d.exists&&d.data().uid===i.from){ok=i;break}}catch(e){setTimeout(()=>no===turn_&&uid&&onInvites(q),1500);return}}
+ if(no!==turn_)return;inc=ok;$('it').textContent=ok?ok.fromName:'';if(ok&&seen!==ok.from){knock()}seen=ok?ok.from:'';ui()}
 async function accept(){const i=inc;if(!i||M)return;inc=null;ui();try{const b=DB.batch();b.set(DB.collection('matches').doc(),{players:[i.from,uid],names:[i.fromName,my],r:0,moves:[],at:stamp()});b.delete(inviteRef(uid,i.from));if(outg)b.delete(inviteRef(outg.to,uid));want=true;await hurry(b.commit())}catch(e){want=false;why(e)}}
 let want=false,began=0,signing=false;
-function onMatches(q){if(q.empty&&q.metadata.fromCache&&!leaving)return;const l=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.id<b.id?-1:1),was=M,m=(was&&l.find(x=>x.id===was.id))||l[0]||null,start_=first_;first_=false;
+function onMatches(q){if(q.empty&&q.metadata.fromCache&&!leaving)return;const l=q.docs.map(d=>({id:d.id,...d.data()})).filter(d=>d.id!==goneId).sort((a,b)=>a.id<b.id?-1:1),was=M,m=(was&&l.find(x=>x.id===was.id))||l[0]||null,start_=first_;first_=false;
  if(!m){if(was)finish(leaving?'':`غادر «${was.names[opp()]}» المباراة.`);else ui();leaving=false;return}
  if(ahead&&ahead.id===m.id&&(m.r<ahead.r||m.r===ahead.r&&m.moves.length<ahead.n))return;
  M=m;const fresh_=!was||was.id!==m.id;
@@ -452,18 +452,19 @@ let leaving=false;
 /* Phones drop idle connections silently, and the library can take most of a minute to notice.
    So: reconnect on return to the page, re-send a write that hangs, and while it is the friend's
    turn ask the server directly over a separate request. */
-let kicked=0,sentAt=0,ahead=null,asking=false;
+let goneId='',beat=0,kicked=0,sentAt=0,ahead=null,asking=false;
 function kick(){if(!DB||Date.now()-kicked<4000)return;kicked=Date.now();DB.disableNetwork().catch(()=>{}).then(()=>DB.enableNetwork()).catch(()=>{})}
 const hurry=w=>{const t=sentAt=Date.now(),end=()=>{if(sentAt===t)sentAt=0;ui()};w.then(end,end);return w};
 async function askServer(){if(asking||!M)return;asking=true;const id=M.id,ab=new AbortController(),t=setTimeout(()=>ab.abort(),6000);
  try{const key=await AU.currentUser.getIdToken(),base=window.EMU?`http://127.0.0.1:${EMU[1]}`:'https://firestore.googleapis.com';
   const a=await fetch(`${base}/v1/projects/${firebase.app().options.projectId}/databases/(default)/documents/matches/${id}`,{headers:{Authorization:'Bearer '+key},signal:ab.signal,cache:'no-store'});
-  if(a.status===404||a.status===403)kick();
+  if((a.status===404||a.status===403)&&M&&M.id===id){goneId=id;kick();finish(leaving?'':`غادر «${M.names[opp()]}» المباراة.`);leaving=false}
   else if(a.ok&&M&&M.id===id){const f=(await a.json()).fields,m={...M,r:+f.r.integerValue,moves:(f.moves.arrayValue.values||[]).map(v=>v.stringValue)};
    if(M&&M.id===id&&(m.r>M.r||m.r===M.r&&m.moves.length>M.moves.length)){ahead={id,r:m.r,n:m.moves.length};kick();const was=M;M=m;absorb(was)}}
  }catch(e){}finally{clearTimeout(t);asking=false}}
-setInterval(()=>{if(!uid||document.hidden||!navigator.onLine)return;if(sentAt&&Date.now()-sentAt>3500){kick();ui()}
- else if(M&&!sentAt&&(over||G.turn!==seat()||st.opp!=='net'))askServer()},3000);
+setInterval(()=>{beat++;if(!uid||document.hidden||!navigator.onLine)return;if(sentAt&&Date.now()-sentAt>3500){kick();ui()}
+ else if(M){if(!sentAt&&(over||G.turn!==seat()||beat%4===0))askServer()}
+ else if(st.opp==='net'&&!working&&beat%7===0)kick()},3000);
 const back=()=>{if(!document.hidden&&uid){kick();askServer()}};document.addEventListener('visibilitychange',back);addEventListener('pageshow',e=>e.persisted&&back());addEventListener('online',back);
 const matchRef=()=>DB.doc('matches/'+M.id);
 function push(){hurry(matchRef().update({moves:code(),at:stamp()})).then(()=>{if(note)say('')},e=>{board();why(e)})}
